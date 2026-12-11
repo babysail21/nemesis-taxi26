@@ -1,0 +1,21 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: gradle assembleDebug
+      - name: USB package
+        run: |
+          mkdir -p pkg/app usb/packages
+          cp build/outputs/apk/debug/*.apk pkg/app/taximeter.apk
+          printf '%s\n' '[nemesis]' 'version=1.1' 'id=fun.taximeter' 'name=TaxiMeter' 'type=application' 'package-version=1.1' 'short-desc="Taxi meter"' 'os=any' 'models=any' '' '[app.0]' 'kind=apk' 'path=app/taximeter.apk' 'package=kr.fun.taximeter' 'component=kr.fun.taximeter/.MainActivity' > pkg/NEMESIS.data
+          (cd pkg && zip -r ../usb/packages/taximeter.zip .)
+          printf '%s\n' '[nemesis]' 'version=1.0' 'type=install' 'path=packages/taximeter.zip' > usb/NEMESIS.data
+      - uses: actions/upload-artifact@v4
+        with: { name: TaxiMeter-USB, path: usb/ }
